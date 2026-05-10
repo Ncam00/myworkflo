@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Search Dashboard — Nixon</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2330;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --hot: #f85149;
+    --warn: #d29922;
+    --good: #3fb950;
+    --info: #a371f7;
+    --gray: #6e7681;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px;
+  }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin: 24px 0 12px; color: var(--text); }
+  h3 { font-size: 14px; font-weight: 600; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 1500px; margin: 0 auto; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .subtitle { color: var(--text-dim); font-size: 13px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .stat-num { font-size: 28px; font-weight: 600; }
+  .stat-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  .stat.hot .stat-num { color: var(--hot); }
+  .stat.warn .stat-num { color: var(--warn); }
+  .stat.good .stat-num { color: var(--good); }
+  .stat.info .stat-num { color: var(--info); }
+  .quick-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .quick-links a {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  .quick-links a:hover {
+    background: var(--panel-2);
+    text-decoration: none;
+    border-color: var(--accent);
+  }
+  .hot-section {
+    background: linear-gradient(135deg, rgba(248,81,73,0.08), transparent);
+    border: 1px solid rgba(248,81,73,0.3);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .hot-section h2 { color: var(--hot); margin-top: 0; }
+  .hot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .hot-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--hot);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .hot-card h3 { color: var(--hot); margin-bottom: 4px; font-size: 14px; }
+  .hot-card .meta { color: var(--text-dim); font-size: 12px; margin: 4px 0; }
+  .hot-card .action { font-size: 13px; margin-top: 8px; }
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(220px, 1fr));
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .col {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    min-width: 220px;
+  }
+  .col-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .col-header h3 { font-size: 13px; }
+  .count {
+    background: var(--panel-2);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .card.hot { border-left: 3px solid var(--hot); }
+  .card.warn { border-left: 3px solid var(--warn); }
+  .card.good { border-left: 3px solid var(--good); }
+  .card.info { border-left: 3px solid var(--info); }
+  .card .title { font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  .card .company { color: var(--text-dim); font-size: 11px; }
+  .card .loc { color: var(--text-dim); font-size: 11px; margin-top: 2px; }
+  .card .apply { display: block; margin-top: 6px; font-size: 11px; }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-right: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .badge.sdr { background: rgba(163,113,247,0.15); color: var(--info); }
+  .badge.it { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .badge.grad { background: rgba(63,185,80,0.15); color: var(--good); }
+  .calendar-section {
+    margin-top: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .cal-list { display: grid; gap: 6px; margin-top: 8px; }
+  .cal-event {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--panel-2);
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .cal-event .when { color: var(--text-dim); font-size: 11px; }
+  .cal-event.hot { border-left: 3px solid var(--hot); }
+  .cal-event.warn { border-left: 3px solid var(--warn); }
+  .cal-event.good { border-left: 3px solid var(--good); }
+  .footer {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+    text-align: center;
+  }
+  @media (max-width: 900px) {
+    .kanban { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>🎯 Job Search Dashboard</h1>
+      <div class="subtitle">Nixon Cam · Wellington → Melbourne / Sydney · Updated <span id="updated"></span></div>
+    </div>
+    <div class="quick-links">
+      <a href="https://calendar.google.com" target="_blank">📅 Calendar</a>
+      <a href="https://www.seek.com.au/my-activity/applied-jobs" target="_blank">🔵 SEEK</a>
+      <a href="https://au.indeed.com/myjobs" target="_blank">🟠 Indeed</a>
+      <a href="https://www.linkedin.com/my-items/saved-jobs/" target="_blank">🔗 LinkedIn</a>
+      <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank">✉️ Gmail</a>
+      <a href="https://profile.indeed.com" target="_blank">⚙️ Update Profile</a>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="hot-section">
+    <h2>🔥 Action needed — do today/tomorrow</h2>
+    <div class="hot-grid" id="hot-grid"></div>
+  </div>
+
+  <h2>📋 Pipeline (kanban)</h2>
+  <div class="kanban" id="kanban"></div>
+
+  <div class="calendar-section">
+    <h2 style="margin-top:0;">📅 Scheduled events (Pacific/Auckland)</h2>
+    <div class="cal-list" id="cal-list"></div>
+  </div>
+
+  <div class="footer">
+    Built from Gmail (last 30d) + Indeed (AU) + Google Calendar via Ruflo MCP integrations.
+    Refresh by re-running the workflow in Claude Code.
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const updatedAt = "2026-05-10";
+
+const hotLeads = [
+  {
+    title: "BuildPass — SDR",
+    meta: "Moving to next stage · Sydney/Remote",
+    action: "🔥 Complete Workwolf personality assessment TONIGHT",
+    cal: "Tonight 18:00 NZT"
+  },
+  {
+    title: "Earlywork — SDR",
+    meta: "Cuong (sales recruiter) reached out",
+    action: "📞 Reply with availability for phone screen",
+    cal: "Mon 09:00 NZT"
+  },
+  {
+    title: "Sensiba LLP — SDR",
+    meta: "Phone interview SCHEDULED (May 5 confirmation)",
+    action: "🔍 Open thread, confirm exact time, prep notes",
+    cal: "Mon 09:30 NZT"
+  }
+];
+
+const toApply = [
+  { title: "SDR (Remote)", company: "Employment Hero", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aa8bldgxprhr" },
+  { title: "SDR", company: "OFX", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aarfpqbgmpkl" },
+  { title: "Graduate SDR", company: "Give A Grad A Go", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aafnjlhk6jcd" },
+  { title: "SDR", company: "HUB Australia", loc: "Melbourne VIC", tag: "sdr", url: "https://to.indeed.com/aapb8xvm46sq" },
+  { title: "Junior Account Manager (Sales)", company: "DXC Technology", loc: "Melbourne VIC", tag: "sdr", url: "https://to.indeed.com/aafcch62k7jf" },
+  { title: "SW Development Graduate 2026", company: "Amazon AWS", loc: "Sydney NSW", tag: "grad", url: "https://to.indeed.com/aaz7rrwvzwc4" },
+  { title: "Graduate Software Engineer", company: "Resmed", loc: "Sydney NSW", tag: "grad", url: "https://to.indeed.com/aavhpd2yzctv" },
+  { title: "2027 Graduate Program", company: "DXC Technology", loc: "Macquarie Park NSW", tag: "grad", url: "https://to.indeed.com/aayymrk6w4mq" },
+  { title: "2028 Graduate Program EOI", company: "nbn", loc: "Melbourne VIC", tag: "grad", url: "https://to.indeed.com/aaljcrlq2qkv" },
+  { title: "Level 2 Service Desk Engineer", company: "Efex", loc: "Melbourne VIC", tag: "it", url: "https://to.indeed.com/aazz78cxwcfn" },
+  { title: "Junior Dev Support Engineer", company: "TRIPLESDATA", loc: "Sydney NSW", tag: "it", url: "https://to.indeed.com/aa2gynbhx46x" },
+  { title: "Account Executive (Engagement)", company: "Reward Gateway", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aandqmch9zn8" }
+];
+
+const applied = [
+  { title: "Junior Software Developer", company: "Blue NRG", loc: "Melbourne VIC", tag: "grad" },
+  { title: "AI-Native Full Stack Developer", company: "ForestOne", loc: "AU", tag: "grad" },
+  { title: "Junior Frontend Developer", company: "STERIBRIGHT/Brightspace", loc: "AU", tag: "grad" },
+  { title: "Graduate AI Engineer", company: "Earth AI", loc: "Sydney NSW", tag: "grad" },
+  { title: "Graduate / Junior Software Developer", company: "Household Capital", loc: "AU", tag: "grad" },
+  { title: "Graduate Software Engineer", company: "Arturia AI", loc: "AU", tag: "grad" },
+  { title: "Software Engineer", company: "UCOM", loc: "AU", tag: "grad" },
+  { title: "SDR (Software Entry-Level)", company: "Earlywork", loc: "Sydney NSW", tag: "sdr" },
+  { title: "SDR", company: "Ambition", loc: "AU", tag: "sdr" },
+  { title: "SDR Managed IT Services", company: "RODIN Business Solutions", loc: "AU", tag: "sdr" },
+  { title: "SDR", company: "Removify", loc: "AU", tag: "sdr" },
+  { title: "Sales Analyst / BDR", company: "Automic Group", loc: "AU", tag: "sdr" },
+  { title: "SDR (No Experience)", company: "Keegan Adams", loc: "AU", tag: "sdr" }
+];
+
+const viewed = [
+  { title: "BDR", company: "Guardhouse", loc: "AU", tag: "sdr", note: "Viewed multiple times" },
+  { title: "SDR", company: "Removify", loc: "AU", tag: "sdr" },
+  { title: "SDR Managed IT", company: "RODIN", loc: "AU", tag: "sdr" },
+  { title: "BDR ANZ", company: "Genesys", loc: "AU", tag: "sdr", note: "Then closed" }
+];
+
+const interview = [
+  { title: "SDR — phone interview SCHEDULED", company: "Sensiba LLP", loc: "Remote", tag: "sdr" },
+  { title: "SDR — moving to next stage", company: "BuildPass", loc: "Sydney/Remote", tag: "sdr" },
+  { title: "SDR — phone screen offered", company: "Earlywork (Cuong)", loc: "Sydney NSW", tag: "sdr" }
+];
+
+const rejected = [
+  { title: "SDR APAC", company: "JobAdder", loc: "AU", tag: "sdr" },
+  { title: "SDR", company: "Plexus", loc: "AU", tag: "sdr" },
+  { title: "SDR", company: "Docusign", loc: "AU", tag: "sdr" },
+  { title: "Customer Care SaaS", company: "Hubexo", loc: "AU", tag: "sdr" },
+  { title: "Graduate Developer", company: "Alxemy", loc: "AU", tag: "grad" },
+  { title: "CyberCX Academy July 2026", company: "CyberCX", loc: "AU", tag: "it" }
+];
+
+const closed = [
+  { title: "BDR ANZ", company: "Genesys Cloud Services", loc: "AU", tag: "sdr" },
+  { title: "Full-Stack Developer (Agentic)", company: "brix", loc: "AU", tag: "grad" },
+  { title: "Junior Technology Developer", company: "CallAidan", loc: "AU", tag: "grad" }
+];
+
+const calEvents = [
+  { title: "🔥 Workwolf personality assessment — BuildPass", when: "Tonight 18:00", cls: "hot" },
+  { title: "📞 Reply to Cuong @ Earlywork", when: "Mon 09:00", cls: "hot" },
+  { title: "🔍 Confirm Sensiba interview details", when: "Mon 09:30", cls: "hot" },
+  { title: "🎯 Apply: Employment Hero SDR (Remote)", when: "Tue 09:00", cls: "warn" },
+  { title: "🎯 Apply: OFX SDR + Give A Grad A Go", when: "Wed 09:00", cls: "warn" },
+  { title: "🎯 Apply: AWS Grad + Resmed Grad", when: "Thu 09:00", cls: "warn" },
+  { title: "🎯 Daily application sprint (recurring)", when: "Mon–Fri 09:00 · 2 weeks", cls: "warn" },
+  { title: "📊 Weekly review (recurring)", when: "Fri 16:30 · 12 weeks", cls: "good" }
+];
+
+// ============ RENDER ============
+document.getElementById("updated").textContent = updatedAt;
+
+// Stats
+const totalApplied = applied.length + interview.length + rejected.length + closed.length;
+const stats = [
+  { num: hotLeads.length, label: "Hot leads", cls: "hot" },
+  { num: toApply.length, label: "To apply", cls: "warn" },
+  { num: totalApplied, label: "Total applied", cls: "info" },
+  { num: interview.length, label: "Interview stage", cls: "good" },
+  { num: viewed.length, label: "Viewed by employer", cls: "info" },
+  { num: rejected.length + closed.length, label: "Closed/Rejected", cls: "" }
+];
+document.getElementById("stats").innerHTML = stats.map(s =>
+  `<div class="stat ${s.cls}"><div class="stat-num">${s.num}</div><div class="stat-label">${s.label}</div></div>`
+).join("");
+
+// Hot leads
+document.getElementById("hot-grid").innerHTML = hotLeads.map(h =>
+  `<div class="hot-card">
+    <h3>${h.title}</h3>
+    <div class="meta">${h.meta}</div>
+    <div class="action">${h.action}</div>
+    <div class="meta" style="margin-top:6px;">📅 ${h.cal}</div>
+  </div>`
+).join("");
+
+// Kanban
+function cardHTML(c, badgeCls) {
+  const tagBadge = c.tag ? `<span class="badge ${c.tag}">${c.tag.toUpperCase()}</span>` : "";
+  const note = c.note ? `<div class="loc" style="color:var(--warn);">↳ ${c.note}</div>` : "";
+  const apply = c.url ? `<a class="apply" href="${c.url}" target="_blank">Apply →</a>` : "";
+  return `<div class="card ${badgeCls}">
+    ${tagBadge}<span class="title">${c.title}</span>
+    <div class="company">${c.company}</div>
+    <div class="loc">📍 ${c.loc}</div>
+    ${note}
+    ${apply}
+  </div>`;
+}
+
+const cols = [
+  { title: "🎯 To Apply", items: toApply, cls: "warn" },
+  { title: "📨 Applied", items: applied, cls: "info" },
+  { title: "👀 Viewed by employer", items: viewed, cls: "info" },
+  { title: "📞 Interview stage", items: interview, cls: "good" },
+  { title: "❌ Rejected", items: rejected, cls: "" },
+  { title: "🔒 Closed", items: closed, cls: "" }
+];
+document.getElementById("kanban").innerHTML = cols.map(col =>
+  `<div class="col">
+    <div class="col-header"><h3>${col.title}</h3><span class="count">${col.items.length}</span></div>
+    ${col.items.map(c => cardHTML(c, col.cls)).join("")}
+  </div>`
+).join("");
+
+// Calendar
+document.getElementById("cal-list").innerHTML = calEvents.map(e =>
+  `<div class="cal-event ${e.cls}"><span>${e.title}</span><span class="when">${e.when}</span></div>`
+).join("");
+</script>
+</body>
+</html>
