@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Job Search Dashboard — Nixon</title>
+<title>Job Search Pipeline — Live Dashboard</title>
+<meta name="description" content="Automated job-search dashboard powered by Gmail, Indeed, and Google Calendar MCP integrations. Self-refreshing kanban pipeline.">
 <style>
   :root {
     --bg: #0d1117;
@@ -37,11 +38,21 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
     gap: 12px;
   }
-  .subtitle { color: var(--text-dim); font-size: 13px; }
+  .subtitle { color: var(--text-dim); font-size: 13px; max-width: 720px; }
+  .demo-note {
+    background: rgba(88,166,255,0.08);
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .demo-note strong { color: var(--accent); }
   .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -60,25 +71,21 @@
   .stat.warn .stat-num { color: var(--warn); }
   .stat.good .stat-num { color: var(--good); }
   .stat.info .stat-num { color: var(--info); }
-  .quick-links {
+  .tech-bar {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
     margin-bottom: 24px;
+    align-items: center;
   }
-  .quick-links a {
+  .tech-tag {
     background: var(--panel);
     border: 1px solid var(--border);
-    color: var(--text);
-    padding: 8px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    transition: background 0.15s;
-  }
-  .quick-links a:hover {
-    background: var(--panel-2);
-    text-decoration: none;
-    border-color: var(--accent);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
   }
   .hot-section {
     background: linear-gradient(135deg, rgba(248,81,73,0.08), transparent);
@@ -150,7 +157,6 @@
   .card .title { font-weight: 600; margin-bottom: 4px; color: var(--text); }
   .card .company { color: var(--text-dim); font-size: 11px; }
   .card .loc { color: var(--text-dim); font-size: 11px; margin-top: 2px; }
-  .card .apply { display: block; margin-top: 6px; font-size: 11px; }
   .badge {
     display: inline-block;
     font-size: 10px;
@@ -184,6 +190,28 @@
   .cal-event.hot { border-left: 3px solid var(--hot); }
   .cal-event.warn { border-left: 3px solid var(--warn); }
   .cal-event.good { border-left: 3px solid var(--good); }
+  .architecture {
+    margin-top: 32px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .arch-flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .arch-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 12px;
+  }
+  .arch-box .label { font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+  .arch-box .desc { color: var(--text-dim); font-size: 11px; }
   .footer {
     margin-top: 32px;
     padding-top: 16px;
@@ -201,23 +229,29 @@
 <div class="container">
   <div class="header">
     <div>
-      <h1>🎯 Job Search Dashboard</h1>
-      <div class="subtitle">Nixon Cam · Wellington → Melbourne / Sydney · Updated <span id="updated"></span></div>
+      <h1>🎯 Job Search Pipeline</h1>
+      <div class="subtitle">Live kanban dashboard auto-refreshed from Gmail, Indeed, and Google Calendar via MCP. Light refresh daily 07:00 NZT, full refresh + push every Monday.</div>
     </div>
-    <div class="quick-links">
-      <a href="https://calendar.google.com" target="_blank">📅 Calendar</a>
-      <a href="https://www.seek.com.au/my-activity/applied-jobs" target="_blank">🔵 SEEK</a>
-      <a href="https://au.indeed.com/myjobs" target="_blank">🟠 Indeed</a>
-      <a href="https://www.linkedin.com/my-items/saved-jobs/" target="_blank">🔗 LinkedIn</a>
-      <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank">✉️ Gmail</a>
-      <a href="https://profile.indeed.com" target="_blank">⚙️ Update Profile</a>
-    </div>
+  </div>
+
+  <div class="demo-note">
+    <strong>📌 About this dashboard</strong> — public showcase of an automated job-search workflow. Identifying information is anonymised; the data structure, counts, and timing reflect a real running pipeline. Daily refresh hits Gmail; Monday refresh re-runs Indeed searches and pushes here.
+    Last refresh: <span id="updated"></span>
+  </div>
+
+  <div class="tech-bar">
+    <span class="tech-tag">Gmail MCP</span>
+    <span class="tech-tag">Indeed MCP</span>
+    <span class="tech-tag">Google Calendar MCP</span>
+    <span class="tech-tag">Scheduled Tasks</span>
+    <span class="tech-tag">GitHub Pages</span>
+    <span class="tech-tag">Vanilla HTML/CSS/JS</span>
   </div>
 
   <div class="stats" id="stats"></div>
 
   <div class="hot-section">
-    <h2>🔥 Action needed — do today/tomorrow</h2>
+    <h2>🔥 Hot leads — action needed this week</h2>
     <div class="hot-grid" id="hot-grid"></div>
   </div>
 
@@ -229,103 +263,133 @@
     <div class="cal-list" id="cal-list"></div>
   </div>
 
+  <div class="architecture">
+    <h2 style="margin-top:0;">⚙️ How it works</h2>
+    <p style="color:var(--text-dim); font-size:13px;">A single scheduled task fires at 07:00 NZT daily. On weekdays Tue–Sun it does a light Gmail sweep and updates the local dashboard. On Mondays it does a full refresh and pushes a sanitised version to this GitHub Pages site.</p>
+    <div class="arch-flow">
+      <div class="arch-box">
+        <div class="label">1. Detect</div>
+        <div class="desc">Gmail searched for recruiter outreach, alerts, status updates over a 7d / 30d window.</div>
+      </div>
+      <div class="arch-box">
+        <div class="label">2. Discover</div>
+        <div class="desc">Indeed AU searched for grad / junior IT and SDR roles in Melbourne + Sydney (Monday only).</div>
+      </div>
+      <div class="arch-box">
+        <div class="label">3. Score</div>
+        <div class="desc">Candidates ranked against resume on skill match, seniority fit, and location/format.</div>
+      </div>
+      <div class="arch-box">
+        <div class="label">4. Render</div>
+        <div class="desc">Kanban HTML regenerated; calendar events created for hot leads and daily application sprints.</div>
+      </div>
+      <div class="arch-box">
+        <div class="label">5. Push</div>
+        <div class="desc">Sanitised version committed and pushed to GitHub — Pages rebuilds within ~1 min.</div>
+      </div>
+    </div>
+  </div>
+
   <div class="footer">
-    Built from Gmail (last 30d) + Indeed (AU) + Google Calendar via Ruflo MCP integrations.
-    Refresh by re-running the workflow in Claude Code.
+    Open workflow · refresh cadence: 07:00 NZT daily (light), Mondays (full + push).
+    Anonymised public mirror — real pipeline runs privately on local machine.
   </div>
 </div>
 
 <script>
-// ============ DATA ============
-const updatedAt = "2026-05-10";
+// ============ ANONYMISED DATA ============
+// Real pipeline runs locally with full data.
+// This is the public mirror — companies, names, and personal details are masked.
+
+const updatedAt = "2026-05-11";
 
 const hotLeads = [
   {
-    title: "BuildPass — SDR",
-    meta: "Moving to next stage · Sydney/Remote",
-    action: "🔥 Complete Workwolf personality assessment TONIGHT",
-    cal: "Tonight 18:00 NZT"
+    title: "SaaS SDR — phone interview SCHEDULED",
+    meta: "B2B SaaS company · Remote · confirmation received",
+    action: "📞 Attend scheduled interview",
+    cal: "This week"
   },
   {
-    title: "Earlywork — SDR",
-    meta: "Cuong (sales recruiter) reached out",
-    action: "📞 Reply with availability for phone screen",
-    cal: "Mon 09:00 NZT"
+    title: "SDR role — moving to next stage",
+    meta: "Construction-tech SaaS · assessment pending",
+    action: "🔥 Complete pre-screen personality assessment",
+    cal: "Tonight"
   },
   {
-    title: "Sensiba LLP — SDR",
-    meta: "Phone interview SCHEDULED (May 5 confirmation)",
-    action: "🔍 Open thread, confirm exact time, prep notes",
-    cal: "Mon 09:30 NZT"
+    title: "SDR phone screen offered",
+    meta: "Sales recruitment agency · explicit grad pipeline",
+    action: "📞 Reply with availability",
+    cal: "Mon 09:00"
   }
 ];
 
 const toApply = [
-  { title: "SDR (Remote)", company: "Employment Hero", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aa8bldgxprhr" },
-  { title: "SDR", company: "OFX", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aarfpqbgmpkl" },
-  { title: "Graduate SDR", company: "Give A Grad A Go", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aafnjlhk6jcd" },
-  { title: "SDR", company: "HUB Australia", loc: "Melbourne VIC", tag: "sdr", url: "https://to.indeed.com/aapb8xvm46sq" },
-  { title: "Junior Account Manager (Sales)", company: "DXC Technology", loc: "Melbourne VIC", tag: "sdr", url: "https://to.indeed.com/aafcch62k7jf" },
-  { title: "SW Development Graduate 2026", company: "Amazon AWS", loc: "Sydney NSW", tag: "grad", url: "https://to.indeed.com/aaz7rrwvzwc4" },
-  { title: "Graduate Software Engineer", company: "Resmed", loc: "Sydney NSW", tag: "grad", url: "https://to.indeed.com/aavhpd2yzctv" },
-  { title: "2027 Graduate Program", company: "DXC Technology", loc: "Macquarie Park NSW", tag: "grad", url: "https://to.indeed.com/aayymrk6w4mq" },
-  { title: "2028 Graduate Program EOI", company: "nbn", loc: "Melbourne VIC", tag: "grad", url: "https://to.indeed.com/aaljcrlq2qkv" },
-  { title: "Level 2 Service Desk Engineer", company: "Efex", loc: "Melbourne VIC", tag: "it", url: "https://to.indeed.com/aazz78cxwcfn" },
-  { title: "Junior Dev Support Engineer", company: "TRIPLESDATA", loc: "Sydney NSW", tag: "it", url: "https://to.indeed.com/aa2gynbhx46x" },
-  { title: "Account Executive (Engagement)", company: "Reward Gateway", loc: "Sydney NSW", tag: "sdr", url: "https://to.indeed.com/aandqmch9zn8" }
+  { title: "SDR (Remote)", company: "Mid-stage HR-tech SaaS", loc: "Sydney NSW", tag: "sdr" },
+  { title: "SDR", company: "FX / payments SaaS", loc: "Sydney NSW", tag: "sdr" },
+  { title: "Graduate SDR", company: "Grad recruitment platform", loc: "Sydney NSW", tag: "sdr" },
+  { title: "SDR", company: "Coworking SaaS", loc: "Melbourne VIC", tag: "sdr" },
+  { title: "Junior Account Manager (Sales)", company: "Global IT services", loc: "Melbourne VIC", tag: "sdr" },
+  { title: "SW Development Graduate 2026", company: "Major cloud provider", loc: "Sydney NSW", tag: "grad" },
+  { title: "Graduate Software Engineer", company: "MedTech SaaS", loc: "Sydney NSW", tag: "grad" },
+  { title: "Graduate Program (2027)", company: "Enterprise IT services", loc: "Sydney NSW", tag: "grad" },
+  { title: "Graduate Program (2028 EOI)", company: "National telco", loc: "Melbourne VIC", tag: "grad" },
+  { title: "Level 2 Service Desk Engineer", company: "Managed IT services", loc: "Melbourne VIC", tag: "it" },
+  { title: "Junior Dev Support Engineer", company: "Data analytics startup", loc: "Sydney NSW", tag: "it" },
+  { title: "Account Executive (Engagement)", company: "Employee benefits SaaS", loc: "Sydney NSW", tag: "sdr" }
 ];
 
 const applied = [
-  { title: "Junior Software Developer", company: "Blue NRG", loc: "Melbourne VIC", tag: "grad" },
-  { title: "AI-Native Full Stack Developer", company: "ForestOne", loc: "AU", tag: "grad" },
-  { title: "Junior Frontend Developer", company: "STERIBRIGHT/Brightspace", loc: "AU", tag: "grad" },
-  { title: "Graduate AI Engineer", company: "Earth AI", loc: "Sydney NSW", tag: "grad" },
-  { title: "Graduate / Junior Software Developer", company: "Household Capital", loc: "AU", tag: "grad" },
-  { title: "Graduate Software Engineer", company: "Arturia AI", loc: "AU", tag: "grad" },
-  { title: "Software Engineer", company: "UCOM", loc: "AU", tag: "grad" },
-  { title: "SDR (Software Entry-Level)", company: "Earlywork", loc: "Sydney NSW", tag: "sdr" },
-  { title: "SDR", company: "Ambition", loc: "AU", tag: "sdr" },
-  { title: "SDR Managed IT Services", company: "RODIN Business Solutions", loc: "AU", tag: "sdr" },
-  { title: "SDR", company: "Removify", loc: "AU", tag: "sdr" },
-  { title: "Sales Analyst / BDR", company: "Automic Group", loc: "AU", tag: "sdr" },
-  { title: "SDR (No Experience)", company: "Keegan Adams", loc: "AU", tag: "sdr" }
+  { title: "Junior Software Developer", company: "Energy SaaS", loc: "Melbourne VIC", tag: "grad" },
+  { title: "AI-Native Full Stack Developer", company: "AI startup", loc: "AU", tag: "grad" },
+  { title: "Junior Frontend Developer", company: "EdTech SaaS", loc: "AU", tag: "grad" },
+  { title: "Graduate AI Engineer", company: "AI exploration co.", loc: "Sydney NSW", tag: "grad" },
+  { title: "Graduate / Junior Software Developer", company: "FinTech (housing)", loc: "AU", tag: "grad" },
+  { title: "Graduate Software Engineer", company: "AI startup #2", loc: "AU", tag: "grad" },
+  { title: "Software Engineer", company: "Customer comms SaaS", loc: "AU", tag: "grad" },
+  { title: "SDR (Entry-Level Hybrid)", company: "Sales recruitment agency", loc: "Sydney NSW", tag: "sdr" },
+  { title: "SDR", company: "RegTech consultancy", loc: "AU", tag: "sdr" },
+  { title: "SDR — Managed IT Services", company: "MSP", loc: "AU", tag: "sdr" },
+  { title: "SDR", company: "Reputation-mgmt SaaS", loc: "AU", tag: "sdr" },
+  { title: "Sales Analyst / BDR", company: "Corp services group", loc: "AU", tag: "sdr" },
+  { title: "SDR (No Experience)", company: "Recruitment consultancy", loc: "AU", tag: "sdr" }
 ];
 
 const viewed = [
-  { title: "BDR", company: "Guardhouse", loc: "AU", tag: "sdr", note: "Viewed multiple times" },
-  { title: "SDR", company: "Removify", loc: "AU", tag: "sdr" },
-  { title: "SDR Managed IT", company: "RODIN", loc: "AU", tag: "sdr" },
-  { title: "BDR ANZ", company: "Genesys", loc: "AU", tag: "sdr", note: "Then closed" }
+  { title: "BDR", company: "Security SaaS", loc: "AU", tag: "sdr", note: "Viewed multiple times" },
+  { title: "SDR", company: "Reputation-mgmt SaaS", loc: "AU", tag: "sdr" },
+  { title: "SDR Managed IT", company: "MSP", loc: "AU", tag: "sdr" },
+  { title: "BDR ANZ", company: "Contact-center SaaS", loc: "AU", tag: "sdr", note: "Then closed" }
 ];
 
 const interview = [
-  { title: "SDR — phone interview SCHEDULED", company: "Sensiba LLP", loc: "Remote", tag: "sdr" },
-  { title: "SDR — moving to next stage", company: "BuildPass", loc: "Sydney/Remote", tag: "sdr" },
-  { title: "SDR — phone screen offered", company: "Earlywork (Cuong)", loc: "Sydney NSW", tag: "sdr" }
+  { title: "SDR — phone interview SCHEDULED", company: "B2B SaaS", loc: "Remote", tag: "sdr" },
+  { title: "SDR — moving to next stage", company: "Construction-tech SaaS", loc: "Sydney/Remote", tag: "sdr" },
+  { title: "SDR — phone screen offered", company: "Sales recruitment agency", loc: "Sydney NSW", tag: "sdr" }
 ];
 
 const rejected = [
-  { title: "SDR APAC", company: "JobAdder", loc: "AU", tag: "sdr" },
-  { title: "SDR", company: "Plexus", loc: "AU", tag: "sdr" },
-  { title: "SDR", company: "Docusign", loc: "AU", tag: "sdr" },
-  { title: "Customer Care SaaS", company: "Hubexo", loc: "AU", tag: "sdr" },
-  { title: "Graduate Developer", company: "Alxemy", loc: "AU", tag: "grad" },
-  { title: "CyberCX Academy July 2026", company: "CyberCX", loc: "AU", tag: "it" }
+  { title: "SDR APAC", company: "Recruitment-platform SaaS", loc: "AU", tag: "sdr" },
+  { title: "SDR", company: "Plumbing-services SaaS", loc: "AU", tag: "sdr" },
+  { title: "SDR", company: "E-signature unicorn", loc: "AU", tag: "sdr" },
+  { title: "Customer Care SaaS", company: "Marketing-research SaaS", loc: "AU", tag: "sdr" },
+  { title: "Graduate Developer", company: "AI agency", loc: "AU", tag: "grad" },
+  { title: "Cybersecurity Academy", company: "Cybersec consultancy", loc: "AU", tag: "it" }
 ];
 
 const closed = [
-  { title: "BDR ANZ", company: "Genesys Cloud Services", loc: "AU", tag: "sdr" },
-  { title: "Full-Stack Developer (Agentic)", company: "brix", loc: "AU", tag: "grad" },
-  { title: "Junior Technology Developer", company: "CallAidan", loc: "AU", tag: "grad" }
+  { title: "BDR ANZ", company: "Contact-center SaaS", loc: "AU", tag: "sdr" },
+  { title: "Full-Stack Developer (Agentic)", company: "AI startup #3", loc: "AU", tag: "grad" },
+  { title: "Junior Technology Developer", company: "Comms platform", loc: "AU", tag: "grad" }
 ];
 
 const calEvents = [
-  { title: "🔥 Workwolf personality assessment — BuildPass", when: "Tonight 18:00", cls: "hot" },
-  { title: "📞 Reply to Cuong @ Earlywork", when: "Mon 09:00", cls: "hot" },
-  { title: "🔍 Confirm Sensiba interview details", when: "Mon 09:30", cls: "hot" },
-  { title: "🎯 Apply: Employment Hero SDR (Remote)", when: "Tue 09:00", cls: "warn" },
-  { title: "🎯 Apply: OFX SDR + Give A Grad A Go", when: "Wed 09:00", cls: "warn" },
-  { title: "🎯 Apply: AWS Grad + Resmed Grad", when: "Thu 09:00", cls: "warn" },
+  { title: "🔥 Hot lead action item", when: "Tonight", cls: "hot" },
+  { title: "📞 Recruiter reply", when: "Mon 09:00", cls: "hot" },
+  { title: "🔍 Interview prep", when: "Mon 09:30", cls: "hot" },
+  { title: "🎯 Apply: top SDR pick", when: "Tue 09:00", cls: "warn" },
+  { title: "🎯 Apply: 2 grad-pipeline SDRs", when: "Wed 09:00", cls: "warn" },
+  { title: "🎯 Apply: 2 grad SE programs", when: "Thu 09:00", cls: "warn" },
   { title: "🎯 Daily application sprint (recurring)", when: "Mon–Fri 09:00 · 2 weeks", cls: "warn" },
   { title: "📊 Weekly review (recurring)", when: "Fri 16:30 · 12 weeks", cls: "good" }
 ];
@@ -333,7 +397,6 @@ const calEvents = [
 // ============ RENDER ============
 document.getElementById("updated").textContent = updatedAt;
 
-// Stats
 const totalApplied = applied.length + interview.length + rejected.length + closed.length;
 const stats = [
   { num: hotLeads.length, label: "Hot leads", cls: "hot" },
@@ -347,7 +410,6 @@ document.getElementById("stats").innerHTML = stats.map(s =>
   `<div class="stat ${s.cls}"><div class="stat-num">${s.num}</div><div class="stat-label">${s.label}</div></div>`
 ).join("");
 
-// Hot leads
 document.getElementById("hot-grid").innerHTML = hotLeads.map(h =>
   `<div class="hot-card">
     <h3>${h.title}</h3>
@@ -357,17 +419,14 @@ document.getElementById("hot-grid").innerHTML = hotLeads.map(h =>
   </div>`
 ).join("");
 
-// Kanban
 function cardHTML(c, badgeCls) {
   const tagBadge = c.tag ? `<span class="badge ${c.tag}">${c.tag.toUpperCase()}</span>` : "";
   const note = c.note ? `<div class="loc" style="color:var(--warn);">↳ ${c.note}</div>` : "";
-  const apply = c.url ? `<a class="apply" href="${c.url}" target="_blank">Apply →</a>` : "";
   return `<div class="card ${badgeCls}">
     ${tagBadge}<span class="title">${c.title}</span>
     <div class="company">${c.company}</div>
     <div class="loc">📍 ${c.loc}</div>
     ${note}
-    ${apply}
   </div>`;
 }
 
@@ -386,7 +445,6 @@ document.getElementById("kanban").innerHTML = cols.map(col =>
   </div>`
 ).join("");
 
-// Calendar
 document.getElementById("cal-list").innerHTML = calEvents.map(e =>
   `<div class="cal-event ${e.cls}"><span>${e.title}</span><span class="when">${e.when}</span></div>`
 ).join("");
