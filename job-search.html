@@ -223,6 +223,33 @@
   @media (max-width: 900px) {
     .kanban { grid-template-columns: 1fr; }
   }
+  /* Drag and drop */
+  .card { cursor: grab; }
+  .card:active, .card.dragging { cursor: grabbing; }
+  .card.dragging { opacity: 0.4; transform: rotate(1deg); }
+  .col.drag-over { background: rgba(88,166,255,0.06); border-color: var(--accent); border-style: dashed; }
+  .kanban-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kanban-bar h2 { margin: 0; }
+  .kanban-hint { color: var(--text-dim); font-size: 11px; }
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    margin-left: 8px;
+    font-family: inherit;
+  }
+  .reset-btn:hover { color: var(--text); border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -255,7 +282,13 @@
     <div class="hot-grid" id="hot-grid"></div>
   </div>
 
-  <h2>📋 Pipeline (kanban)</h2>
+  <div class="kanban-bar">
+    <h2>📋 Pipeline (kanban)</h2>
+    <div>
+      <span class="kanban-hint">↔ Drag cards between columns to override · saved to this browser</span>
+      <button class="reset-btn" onclick="resetOverrides()">Reset moves</button>
+    </div>
+  </div>
   <div class="kanban" id="kanban"></div>
 
   <div class="calendar-section">
@@ -426,10 +459,14 @@ document.getElementById("hot-grid").innerHTML = hotLeads.map(h =>
   </div>`
 ).join("");
 
+function cardKey(c) {
+  return (c.title + '|' + c.company).replace(/[^a-z0-9]/gi, '-').toLowerCase();
+}
 function cardHTML(c, badgeCls) {
+  const key = cardKey(c);
   const tagBadge = c.tag ? `<span class="badge ${c.tag}">${c.tag.toUpperCase()}</span>` : "";
   const note = c.note ? `<div class="loc" style="color:var(--warn);">↳ ${c.note}</div>` : "";
-  return `<div class="card ${badgeCls}">
+  return `<div class="card ${badgeCls}" data-key="${key}" draggable="true">
     ${tagBadge}<span class="title">${c.title}</span>
     <div class="company">${c.company}</div>
     <div class="loc">📍 ${c.loc}</div>
@@ -446,7 +483,7 @@ const cols = [
   { title: "🔒 Closed", items: closed, cls: "" }
 ];
 document.getElementById("kanban").innerHTML = cols.map(col =>
-  `<div class="col">
+  `<div class="col" data-col="${col.title}">
     <div class="col-header"><h3>${col.title}</h3><span class="count">${col.items.length}</span></div>
     ${col.items.map(c => cardHTML(c, col.cls)).join("")}
   </div>`
@@ -455,6 +492,57 @@ document.getElementById("kanban").innerHTML = cols.map(col =>
 document.getElementById("cal-list").innerHTML = calEvents.map(e =>
   `<div class="cal-event ${e.cls}"><span>${e.title}</span><span class="when">${e.when}</span></div>`
 ).join("");
+
+// ============ DRAG & DROP ============
+function setupDragDrop() {
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('dragstart', e => {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', card.dataset.key);
+      card.classList.add('dragging');
+    });
+    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+  });
+  document.querySelectorAll('.col').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('drag-over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+    col.addEventListener('drop', e => {
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      const key = e.dataTransfer.getData('text/plain');
+      const card = document.querySelector(`.card[data-key="${key}"]`);
+      if (card && card.parentElement !== col) {
+        col.appendChild(card);
+        const overrides = JSON.parse(localStorage.getItem('kanban-overrides') || '{}');
+        overrides[key] = col.dataset.col;
+        localStorage.setItem('kanban-overrides', JSON.stringify(overrides));
+        updateCounts();
+      }
+    });
+  });
+}
+function updateCounts() {
+  document.querySelectorAll('.col').forEach(col => {
+    col.querySelector('.count').textContent = col.querySelectorAll('.card').length;
+  });
+}
+function applyOverrides() {
+  const overrides = JSON.parse(localStorage.getItem('kanban-overrides') || '{}');
+  Object.entries(overrides).forEach(([key, colTitle]) => {
+    const card = document.querySelector(`.card[data-key="${key}"]`);
+    const target = document.querySelector(`.col[data-col="${CSS.escape(colTitle)}"]`);
+    if (card && target && card.parentElement !== target) target.appendChild(card);
+  });
+  updateCounts();
+}
+function resetOverrides() {
+  if (confirm('Reset all manual card moves? The dashboard will reload.')) {
+    localStorage.removeItem('kanban-overrides');
+    location.reload();
+  }
+}
+applyOverrides();
+setupDragDrop();
 </script>
 </body>
 </html>
